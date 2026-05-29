@@ -1,5 +1,5 @@
 // ignore_for_file: unused_local_variable
-import 'dart:io';
+import 'src/test_io.dart';
 import 'package:image/image.dart' as img;
 import 'package:image/image.dart';
 import 'package:logging/logging.dart';
@@ -15,51 +15,12 @@ Color kRed = ColorFloat32(4)..setRgba(1.0, 0.0, 0.0, 1.0);
 Color kGreen = ColorFloat32(4)..setRgba(0.0, 1.0, 0.0, 1.0);
 Color kBlue = ColorFloat32(4)..setRgba(0.0, 0.0, 1.0, 1.0);
 
-/// Test files are run in a variety of ways, find this package root in all.
-///
-/// Test files can be run from source from any working directory. The Dart SDK
-/// `tools/test.py` runs them from the root of the SDK for example.
-///
-/// Test files can be run from dill from the root of package. `package:test`
-/// does this.
-Uri findPackageRoot(String packageName) {
-  final script = Platform.script;
-  final fileName = script.name;
-  if (fileName.contains('_test')) {
-    // We're likely running from source.
-    var directory = script.resolve('.');
-    while (true) {
-      final dirName = directory.name;
-      if (dirName == packageName) {
-        return directory;
-      }
-      final parent = directory.resolve('..');
-      if (parent == directory) break;
-      directory = parent;
-    }
-  } else if (fileName.endsWith('.dill')) {
-    final cwd = Directory.current.uri;
-    final dirName = cwd.name;
-    if (dirName == packageName) {
-      return cwd;
-    }
-  }
-  throw StateError("Could not find package root for package '$packageName'. "
-      'Tried finding the package root via Platform.script '
-      "'${Platform.script.toFilePath()}' and Directory.current "
-      "'${Directory.current.uri.toFilePath()}'.");
-}
-
-extension on Uri {
-  String get name => pathSegments.where((e) => e != '').last;
-}
-
 Future<Uint8List> savePixelBufferToBmp(
     Uint8List pixelBuffer, int width, int height, String outputPath,
     {bool hasAlpha = true, bool isFloat = true, int numChannels = 0}) async {
   var data = await pixelBufferToBmp(pixelBuffer, width, height,
       hasAlpha: hasAlpha, isFloat: isFloat, numChannels: numChannels);
-  File(outputPath).writeAsBytesSync(data);
+  writeFileBytesSync(outputPath, data);
   Logger.root.info("Wrote bitmap to ${outputPath}");
   return data;
 }
@@ -69,13 +30,13 @@ Future<Uint8List> savePixelBufferToPng(
     {bool hasAlpha = true, bool isFloat = true, int numChannels = 0}) async {
   var data = await pixelBufferToPng(pixelBuffer, width, height,
       hasAlpha: hasAlpha, isFloat: isFloat, numChannels: numChannels);
-  File(outputPath).writeAsBytesSync(data);
+  writeFileBytesSync(outputPath, data);
   Logger.root.info("Wrote bitmap to ${outputPath}");
   return data;
 }
 
 class TestHelper {
-  late Directory outDir;
+  late String outDirPath;
   late String testDir;
   late String assetsDir;
 
@@ -83,13 +44,13 @@ class TestHelper {
     final packageUri = findPackageRoot('thermion_dart').toFilePath();
     assetsDir = p.normalize(p.join(packageUri, '..', 'examples', 'assets'));
     if (subDir != null) {
-      testDir = Directory("${packageUri}test").path;
-      outDir = Directory("$testDir/output/${subDir}");
+      testDir = p.join(packageUri, "test");
+      outDirPath = p.join(testDir, "output", subDir);
     } else {
       testDir = "/Users/nickfisher/Documents/thermion/thermion_dart/test";
-      outDir = Directory("${Directory.current.path}/test_output");
+      outDirPath = p.join(currentDirPath, "test_output");
     }
-    outDir.createSync(recursive: true);
+    createDirSync(outDirPath);
   }
 
   ///
@@ -97,8 +58,7 @@ class TestHelper {
   ///
   Future<Texture> createTextureFromImage(TestHelper testHelper) async {
     final image = await FilamentApp.instance!.decodeImage(
-        File("${testHelper.assetsDir}/cube_texture_512x512.png")
-            .readAsBytesSync());
+        readFileBytesSync("${testHelper.assetsDir}/cube_texture_512x512.png"));
     final texture = await FilamentApp.instance!
         .createTexture(await image.getWidth(), await image.getHeight());
     await texture.setLinearImage(
@@ -108,13 +68,13 @@ class TestHelper {
 
   Future<MaterialInstance> loadViewSpaceMaterial() async {
     final material = await FilamentApp.instance!.createMaterial(
-        await File("${assetsDir}/viewspace.filamat").readAsBytesSync());
+        readFileBytesSync("${assetsDir}/viewspace.filamat"));
     return material.createInstance();
   }
 
   Future<MaterialInstance> loadCustomAttributeMaterial() async {
     final material = await FilamentApp.instance!.createMaterial(
-        await File("${assetsDir}/customattributes.filamat").readAsBytesSync());
+        readFileBytesSync("${assetsDir}/customattributes.filamat"));
     return material.createInstance();
   }
 
@@ -129,7 +89,7 @@ class TestHelper {
     double a = 1.0,
   }) async {
     final material = await FilamentApp.instance!.createMaterial(
-      File("${assetsDir}/solidcolor.filamat").readAsBytesSync(),
+      readFileBytesSync("${assetsDir}/solidcolor.filamat"),
     );
     final instance = await material.createInstance();
     await instance.setParameterFloat4("color", r, g, b, a);
@@ -185,7 +145,7 @@ class TestHelper {
       var vp = await view.getViewport();
 
       if (outputFilename != null) {
-        var outPath = p.join(outDir.path, "${outputFilename}_view${i}.png");
+        var outPath = p.join(outDirPath, "${outputFilename}_view${i}.png");
         final numChannels = pixelDataFormat == PixelDataFormat.R
             ? 1
             : (pixelDataFormat == PixelDataFormat.RGBA ? 4 : 3);
@@ -209,25 +169,17 @@ class TestHelper {
   //   return object;
   // }
 
-  Future<Uint8List> _loadResource(String uri) async {
-    uri = uri.replaceAll("file://", "");
-    return File(uri).readAsBytesSync();
-  }
-
   Future setup() async {
     Logger.root.level = Level.SEVERE;
     Logger.root.onRecord.listen((record) {
       print(record.toString());
     });
 
+    await initTestBindings();
+
     await FFIFilamentApp.create(
         config: FFIFilamentConfig(
-            loadResource: _loadResource,
-            backend: Platform.isLinux
-                ? Backend.OPENGL
-                : Platform.isWindows
-                    ? Backend.VULKAN
-                    : Backend.DEFAULT));
+            loadResource: loadResourceBytes, backend: defaultTestBackend));
   }
 
   Future<(ThermionViewer viewer, SwapChain swapChain)> createViewer(
@@ -271,7 +223,7 @@ class TestHelper {
             TextureUsage.TEXTURE_USAGE_STENCIL_ATTACHMENT,
         },
         textureFormat: createStencilBuffer
-            ? Platform.isWindows
+            ? platformIsWindows
                 ? TextureFormat.DEPTH32F_STENCIL8
                 : TextureFormat.DEPTH24_STENCIL8
             : TextureFormat.DEPTH32F,
@@ -1026,13 +978,8 @@ Uint8List medianBlending(List<Uint8List> textures, int width, int height) {
 }
 
 (Uint8List, int, int) readBmpToPixelBuffer(String filePath) {
-  final File file = File(filePath);
-  if (!file.existsSync()) {
-    throw FileSystemException('File not found', filePath);
-  }
-
   // Read the file bytes
-  final Uint8List fileBytes = file.readAsBytesSync();
+  final Uint8List fileBytes = readFileBytesSync(filePath);
 
   // Decode the image using package:image
   final img.Image? decodedImage = img.decodeImage(fileBytes);
