@@ -1574,8 +1574,12 @@ class FFIFilamentApp extends FilamentApp<Pointer> {
   //
   Future<Texture> loadKtx2(Uint8List data) async {
     _logger.info("Loading KTX2 from ${data.length} bytes");
-    var texturePtr =
-        Ktx2Reader_createTexture(engine, data.address, data.length);
+    // Ktx2Reader internally calls Texture::Builder().build, which on web must
+    // happen on the engine's render thread; routing through the *RenderThread
+    // variant avoids the abort.
+    final texturePtr = await withPointerCallback<TTexture>(
+        (cb) => Ktx2Reader_createTextureRenderThread(
+            engine, data.address, data.length, cb));
     if (texturePtr == nullptr) {
       throw Exception("Failed to load KTX2 texture");
     }

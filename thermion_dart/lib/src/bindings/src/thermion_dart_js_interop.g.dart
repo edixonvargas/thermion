@@ -1813,6 +1813,12 @@ extension type GeneratedBindings(NativeLibrary _) implements JSObject {
     VoidCallback onTextureUploadComplete,
     Pointer<NativeFunction<void Function(PointerClass<TTexture>)>> onComplete,
   );
+  external void _Ktx2Reader_createTextureRenderThread(
+    Pointer<TEngine> tEngine,
+    Pointer<Uint8> data,
+    size_t size,
+    Pointer<NativeFunction<void Function(PointerClass<TTexture>)>> onComplete,
+  );
   external void _Engine_destroyTextureRenderThread(
     Pointer<TEngine> engine,
     Pointer<TTexture> tTexture,
@@ -7292,6 +7298,18 @@ void Ktx1Reader_createTextureRenderThread(
           onTextureUploadComplete
               as Pointer<NativeFunction<VoidCallbackFunction>>,
           onComplete.cast());
+  return result;
+}
+
+void Ktx2Reader_createTextureRenderThread(
+  Pointer<TEngine> tEngine,
+  Pointer<Uint8> data,
+  Dart__darwin_size_t size,
+  Pointer<NativeFunction<void Function(Pointer<TTexture>)>> onComplete,
+) {
+  final result = GeneratedBindings.instance
+      ._Ktx2Reader_createTextureRenderThread(
+          tEngine.cast(), data, size, onComplete.cast());
   return result;
 }
 
@@ -13247,7 +13265,7 @@ extension NativeFunctionPointer1<T extends NativeType> on void Function(
   }
 }
 
-extension NativeFunctionPointer16<T extends NativeType> on void Function(bool) {
+extension NativeFunctionPointer17<T extends NativeType> on void Function(bool) {
   Pointer<NativeFunction<void Function(bool)>> addFunction() {
     return Pointer<NativeFunction<void Function(bool)>>(NativeLibrary.instance
             .addFunction<void Function(bool)>(this.toJS, 'vi'))
@@ -13255,7 +13273,7 @@ extension NativeFunctionPointer16<T extends NativeType> on void Function(bool) {
   }
 }
 
-extension NativeFunctionPointer47<T extends NativeType> on void Function(int) {
+extension NativeFunctionPointer48<T extends NativeType> on void Function(int) {
   Pointer<NativeFunction<void Function(int)>> addFunction() {
     return Pointer<NativeFunction<void Function(int)>>(NativeLibrary.instance
             .addFunction<void Function(int)>(this.toJS, 'vi'))
@@ -13263,7 +13281,7 @@ extension NativeFunctionPointer47<T extends NativeType> on void Function(int) {
   }
 }
 
-extension NativeFunctionPointer61<T extends NativeType> on void Function(
+extension NativeFunctionPointer62<T extends NativeType> on void Function(
     double) {
   Pointer<NativeFunction<void Function(double)>> addFunction() {
     return Pointer<NativeFunction<void Function(double)>>(NativeLibrary.instance
