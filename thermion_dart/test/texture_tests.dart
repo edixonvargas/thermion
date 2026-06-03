@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:test/test.dart';
 import 'package:thermion_dart/thermion_dart.dart';
 import 'helpers.dart';
@@ -11,9 +10,9 @@ void main() async {
     await ViewerBuilder(testHelper)
         .setBackgroundColor(kRed)
         .execute((result) async {
-      var imageData = File(
+      var imageData = await loadResourceBytes(
         "${testHelper.assetsDir}/cube_texture_512x512.png",
-      ).readAsBytesSync();
+      );
       final image = await FilamentApp.instance!
           .decodeImage(imageData, requireAlpha: true);
       expect(await image.getChannels(), 4);
@@ -38,9 +37,9 @@ void main() async {
     await ViewerBuilder(testHelper)
         .setBackgroundColor(kRed)
         .execute((result) async {
-      var imageData = File(
+      var imageData = await loadResourceBytes(
         "${testHelper.assetsDir}/cube_texture_512x512.jpeg",
-      ).readAsBytesSync();
+      );
       final image = await FilamentApp.instance!
           .decodeImage(imageData, requireAlpha: true);
       expect(await image.getChannels(), 4);
@@ -97,10 +96,20 @@ void main() async {
     await ViewerBuilder(testHelper)
         .setBackgroundColor(kRed)
         .execute((result) async {
-      var imageData = File(
+      var imageData = await loadResourceBytes(
         "${testHelper.assetsDir}/cube_texture_512x512.png",
-      ).readAsBytesSync();
-      final texture = await LinearImage.decodeToTexture(imageData, levels: 4);
+      );
+      // RGBA32F + matching pixel format: generateMipmaps requires a
+      // color-renderable format, and on WebGL only RGBA float textures are
+      // renderable (RGB32F is not, even with EXT_color_buffer_float).
+      final texture = await LinearImage.decodeToTexture(
+        imageData,
+        levels: 4,
+        requireAlpha: true,
+        textureFormat: TextureFormat.RGBA32F,
+        pixelDataFormat: PixelDataFormat.RGBA,
+        pixelDataType: PixelDataType.FLOAT,
+      );
       expect(await texture.getLevels(), 4);
       await texture.generateMipmaps();
       await texture.dispose();
@@ -111,9 +120,9 @@ void main() async {
     await ViewerBuilder(testHelper)
         .setBackgroundColor(kRed)
         .execute((result) async {
-      var imageData = File(
+      var imageData = await loadResourceBytes(
         "${testHelper.assetsDir}/cube_texture_512x512.png",
-      ).readAsBytesSync();
+      );
       final image = await FilamentApp.instance!
           .decodeImage(imageData, requireAlpha: true);
       expect(await image.getChannels(), 4);
@@ -244,7 +253,7 @@ void main() async {
         .setBackgroundColor(kRed)
         .execute((result) async {
       final data =
-          File("${testHelper.assetsDir}/2d_uastc.ktx2").readAsBytesSync();
+          await loadResourceBytes("${testHelper.assetsDir}/2d_uastc.ktx2");
       final texture = await FilamentApp.instance!.loadKtx2(data);
       expect(await texture.getHeight(), 40);
       expect(await texture.getWidth(), 40);
@@ -323,6 +332,60 @@ void main() async {
       // Capture the modified state (blue plane with red square)
       await testHelper.capture(result.viewer.view, "paint_test_modified");
       await texture.dispose();
+    });
+  });
+
+  group("getFormat", () {
+    for (final fmt in const [
+      TextureFormat.RGBA32F,
+      TextureFormat.RGBA16F,
+      TextureFormat.RGBA8,
+      TextureFormat.R16F,
+      TextureFormat.DEPTH32F,
+    ]) {
+      test('round-trips $fmt through createTexture', () async {
+        await ViewerBuilder(testHelper).execute((result) async {
+          final tex = await FilamentApp.instance!.createTexture(
+            16,
+            16,
+            flags: fmt == TextureFormat.DEPTH32F
+                ? {TextureUsage.TEXTURE_USAGE_DEPTH_ATTACHMENT}
+                : const {TextureUsage.TEXTURE_USAGE_SAMPLEABLE},
+            textureFormat: fmt,
+          );
+          expect(await tex.getFormat(), fmt);
+          await tex.dispose();
+        });
+      });
+    }
+
+    test('RenderTarget.getColorTexture exposes the FLOAT color format',
+        () async {
+      await ViewerBuilder(testHelper).execute((result) async {
+        final color = await FilamentApp.instance!.createTexture(
+          16,
+          16,
+          flags: const {
+            TextureUsage.TEXTURE_USAGE_COLOR_ATTACHMENT,
+            TextureUsage.TEXTURE_USAGE_SAMPLEABLE,
+            TextureUsage.TEXTURE_USAGE_BLIT_SRC,
+          },
+          textureFormat: TextureFormat.RGBA32F,
+        );
+        final depth = await FilamentApp.instance!.createTexture(
+          16,
+          16,
+          flags: const {TextureUsage.TEXTURE_USAGE_DEPTH_ATTACHMENT},
+          textureFormat: TextureFormat.DEPTH32F,
+        );
+        final rt = await FilamentApp.instance!
+            .createRenderTarget(16, 16, color: color, depth: depth);
+        final readBack = await rt.getColorTexture();
+        expect(await readBack.getFormat(), TextureFormat.RGBA32F);
+        await rt.destroy();
+        await color.dispose();
+        await depth.dispose();
+      });
     });
   });
 
