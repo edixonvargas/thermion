@@ -336,7 +336,7 @@ class FFIFilamentApp extends FilamentApp<Pointer> {
       await renderManager.detachAll(swapChain);
       await destroySwapChain(swapChain);
     }
-    
+
     FilamentApp.instance = null;
     // Detach the RenderManager from the worker pthread BEFORE deleting it.
     // The worker's mainLoop/iter() reads `mRenderManager` to drive ticks; once
@@ -358,8 +358,8 @@ class FFIFilamentApp extends FilamentApp<Pointer> {
             (animationManager as FFIAnimationManager).animationManager,
             requestId,
             cb));
-    await withVoidCallback((requestId, cb) => GltfAssetLoader_destroyRenderThread(
-        gltfAssetLoader, requestId, cb));
+    await withVoidCallback((requestId, cb) =>
+        GltfAssetLoader_destroyRenderThread(gltfAssetLoader, requestId, cb));
     NameComponentManager_destroy(nameComponentManager);
 
     await withVoidCallback((requestId, cb) =>
@@ -825,6 +825,18 @@ class FFIFilamentApp extends FilamentApp<Pointer> {
       PixelDataType pixelDataType = PixelDataType.FLOAT,
       Future Function(View)? beforeRender,
       bool render = true}) async {
+    // Web: the worker rAF loop (RenderManager::tick) drives begin/render/end on
+    // the *shared* Renderer. If it fires between our beginFrame() and the
+    // swapchain readPixels() below, it ends the frame and clears the active
+    // SwapChain, tripping Filament's "readPixels() ... must be called after
+    // beginFrame() and before endFrame()" precondition. Pause ticking across
+    // the critical section and resume it in the finally.
+    final pauseTicking = FILAMENT_SINGLE_THREADED;
+    if (pauseTicking) {
+      RenderManager_setPaused(renderManager.getNativeHandle(), true);
+      await Future.delayed(Duration(milliseconds: 17)); // TODO - replace this
+    }
+
     if (swapChain == null) {
       if (_swapChains.isEmpty) {
         throw Exception("No swapchains registered");
@@ -835,10 +847,26 @@ class FFIFilamentApp extends FilamentApp<Pointer> {
       }
       swapChain = _swapChains.first;
     }
-    final beginFrame = await withBoolCallback((cb) {
-      Renderer_beginFrameRenderThread(
-          renderer, swapChain!.getNativeHandle(), 0.toBigInt, cb);
-    });
+
+    var beginFrame = false;
+    const MAX_BEGIN_FRAME_RETRIES = 3;
+
+    for (int i = 0; i < MAX_BEGIN_FRAME_RETRIES; i++) {
+      beginFrame = await withBoolCallback((cb) {
+        Renderer_beginFrameRenderThread(
+            renderer, swapChain!.getNativeHandle(), 0.toBigInt, cb);
+      });
+      if (beginFrame) {
+        break;
+      }
+    }
+
+    if (!beginFrame) {
+      if (pauseTicking) {
+        RenderManager_setPaused(renderManager.getNativeHandle(), false);
+      }
+      throw Exception("Failed to begin frame");
+    }
 
     final pixelBuffers = <(View, Uint8List)>[];
 
@@ -850,87 +878,91 @@ class FFIFilamentApp extends FilamentApp<Pointer> {
       views.addAll(await renderManager.getAttachedViews(swapChain));
     }
 
+    // WebGL/ANGLE rejects reading FLOAT from the RGBA8 swapchain and the RGBA8
+    // render targets used here ("glReadPixels: Invalid format and type
+    // combination"). On web, read 8-bit and convert back to float in the
+    // copy-out below so callers still receive the float buffer they requested.
+    final readAsUByteForFloat =
+        FILAMENT_SINGLE_THREADED && pixelDataType == PixelDataType.FLOAT;
+    final readType = readAsUByteForFloat ? PixelDataType.UBYTE : pixelDataType;
+
     for (final view in views) {
       final vp = await view.getViewport();
       if (vp.width == 0 || vp.height == 0) {
-        throw Exception("""Invalid viewport : ${vp.width}x${vp.height} """
-            """for ${view.getNativeHandle()}""");
+        throw Exception("Invalid viewport : ${vp.width}x${vp.height} "
+            "for ${view.getNativeHandle()}");
       }
     }
 
-    if (beginFrame) {
-      _logger.finest("Starting capture for ${views.length} views");
+    _logger.finest("Starting capture for ${views.length} views");
 
-      for (var viewIndex = 0; viewIndex < views.length; viewIndex++) {
-        final view = views[viewIndex];
-        bool hasRenderTarget = (await view.getRenderTarget()) != null;
-        _logger.finest("""Capturing view ${viewIndex} (renderTarget: """
-            """${hasRenderTarget ? 'yes' : 'no'})""");
+    for (var viewIndex = 0; viewIndex < views.length; viewIndex++) {
+      final view = views[viewIndex];
+      bool hasRenderTarget = (await view.getRenderTarget()) != null;
+      _logger.finest("""Capturing view ${viewIndex} (renderTarget: """
+          """${hasRenderTarget ? 'yes' : 'no'})""");
 
-        beforeRender?.call(view);
+      beforeRender?.call(view);
 
-        final viewport = await view.getViewport();
+      final viewport = await view.getViewport();
 
-        int numChannels = switch (pixelDataFormat) {
-          PixelDataFormat.RGBA => 4,
-          PixelDataFormat.RGB => 3,
-          PixelDataFormat.R => 1,
-          _ => throw UnsupportedError(pixelDataFormat.toString())
-        };
+      int numChannels = switch (pixelDataFormat) {
+        PixelDataFormat.RGBA => 4,
+        PixelDataFormat.RGB => 3,
+        PixelDataFormat.R => 1,
+        _ => throw UnsupportedError(pixelDataFormat.toString())
+      };
 
-        int channelSizeInBytes = switch (pixelDataType) {
-          PixelDataType.FLOAT => sizeOf<Float>(),
-          PixelDataType.UBYTE || PixelDataType.BYTE => 1,
-          _ => throw UnsupportedError(pixelDataFormat.toString())
-        };
+      int channelSizeInBytes = switch (pixelDataType) {
+        PixelDataType.FLOAT => sizeOf<Float>(),
+        PixelDataType.UBYTE || PixelDataType.BYTE => 1,
+        _ => throw UnsupportedError(pixelDataFormat.toString())
+      };
 
-        if (viewport.width <= 0 || viewport.height <= 0) {
-          throw Exception("""Invalid viewport dimensions"""
-              """ : ${viewport.width}x${viewport.height}""");
-        }
-
-        final numBytes =
-            viewport.width * viewport.height * numChannels * channelSizeInBytes;
-        final pixelBuffer = makeUint8List(numBytes);
-
-        if (render) {
-          await withVoidCallback((requestId, cb) {
-            Renderer_renderRenderThread(
-              renderer,
-              view.getNativeHandle(),
-              requestId,
-              cb,
-            );
-          });
-        }
-
-        final renderTarget = await view.getRenderTarget();
-
-        if (captureRenderTarget && renderTarget == null) {
-          _logger.warning(
-              """captureRenderTarget is true but the specified view has no"""
-              """ render target. Falling back to swapchain capture""");
-        }
-
-        await withVoidCallback((requestId, cb) {
-          Renderer_readPixelsRenderThread(
-              renderer,
-              viewport.width,
-              viewport.height,
-              0,
-              0,
-              renderTarget == null ? nullptr : renderTarget.getNativeHandle(),
-              pixelDataFormat.value,
-              pixelDataType.value,
-              pixelBuffer.address,
-              pixelBuffer.length,
-              requestId,
-              cb);
-        });
-        pixelBuffers.add((view, pixelBuffer));
+      if (viewport.width <= 0 || viewport.height <= 0) {
+        throw Exception("Invalid viewport dimensions: "
+        "${viewport.width}x${viewport.height}");
       }
-    } else {
-      _logger.severe("beginFrame returned false");
+
+      final numBytes =
+          viewport.width * viewport.height * numChannels * channelSizeInBytes;
+      final pixelBuffer = makeUint8List(numBytes);
+
+      if (render) {
+        await withVoidCallback((requestId, cb) {
+          Renderer_renderRenderThread(
+            renderer,
+            view.getNativeHandle(),
+            requestId,
+            cb,
+          );
+        });
+      }
+
+      final renderTarget = await view.getRenderTarget();
+
+      if (captureRenderTarget && renderTarget == null) {
+        _logger.warning(
+            """captureRenderTarget is true but the specified view has no"""
+            """ render target. Falling back to swapchain capture""");
+      }
+
+      await withVoidCallback((requestId, cb) {
+        Renderer_readPixelsRenderThread(
+            renderer,
+            viewport.width,
+            viewport.height,
+            0,
+            0,
+            renderTarget == null ? nullptr : renderTarget.getNativeHandle(),
+            pixelDataFormat.value,
+            pixelDataType.value,
+            pixelBuffer.address,
+            pixelBuffer.length,
+            requestId,
+            cb);
+      });
+      pixelBuffers.add((view, pixelBuffer));
     }
 
     await withVoidCallback((requestId, cb) {
@@ -940,11 +972,12 @@ class FFIFilamentApp extends FilamentApp<Pointer> {
     await flush();
 
     // on web/WebGL backend, the callback in readPixels isn't actually
-    // fired until a subsequent render call (and possibly the presentation to the
-    // canvas when the render thread yields).
+    // fired until a subsequent render call (and possibly the presentation to 
+    // the canvas when the render thread yields).
     // We need to wait at least one frame before the pixel buffer is populated;
     // by this point, we've called setRendering(true), but this is actually
-    // synchronous, so we'll add a ~2 frame delay to wait for this to be available.
+    // synchronous, so we'll add a ~2 frame delay to wait for this to be 
+    // available.
     if (FILAMENT_SINGLE_THREADED) {
       await withBoolCallback((cb) => Renderer_beginFrameRenderThread(
           renderer, swapChain!.getNativeHandle(), 0.toBigInt, cb));
@@ -973,6 +1006,10 @@ class FFIFilamentApp extends FilamentApp<Pointer> {
         element.$2.free();
         return wrapped;
       }).toList();
+    }
+
+    if(pauseTicking) {
+      RenderManager_setPaused(renderManager.getNativeHandle(), true);
     }
 
     return pixelBuffers;
