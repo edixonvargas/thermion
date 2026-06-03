@@ -32,8 +32,13 @@ Future<void> writeFileBytes(String path, Uint8List bytes) async =>
 
 void createDirSync(String path) => Directory(path).createSync(recursive: true);
 
+/// Native process RSS in bytes, for parity with the web heap-bytes counter.
+/// The unit/meaning differs (RSS != WASM heap) but the harness only uses the
+/// delta across boundaries, so trends still surface.
+int currentHeapBytes() => ProcessInfo.currentRss;
+
 /// Test files run from a variety of working directories; walk up from the
-/// running script (or cwd, when run from a dill) to find the package root.
+/// running script (or dill cwd) to find the package root.
 Uri findPackageRoot(String packageName) {
   String name(Uri uri) => uri.pathSegments.where((e) => e != '').last;
 

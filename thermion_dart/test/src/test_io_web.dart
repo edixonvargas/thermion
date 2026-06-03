@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:thermion_dart/thermion_dart.dart' show Backend;
 import 'package:thermion_dart/src/bindings/src/thermion_dart_js_interop.g.dart'
-    show NativeLibrary;
+    show NativeLibrary, Diag_getHeapBytes;
 
 export 'dart:typed_data';
 
@@ -104,3 +104,9 @@ void createDirSync(String path) {}
 /// fetched over HTTP, output is dropped). Must be a `file:` URI so callers can
 /// safely invoke `.toFilePath()`.
 Uri findPackageRoot(String packageName) => Uri.file("/");
+
+/// Current heap break (sbrk(0)) — the high-water mark of malloc-backed
+/// allocations within the WASM linear heap. Useful for chasing leaks across
+/// the test suite. Goes through the native binding, so callers must already
+/// have called initTestBindings().
+int currentHeapBytes() => Diag_getHeapBytes();

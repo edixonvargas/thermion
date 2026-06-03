@@ -5541,6 +5541,9 @@ external int RenderableBuilder_build(
   int entity,
 );
 
+@ffi.Native<ffi.Size Function()>(isLeaf: true)
+external int Diag_getHeapBytes();
+
 @ffi.Native<
     ffi.Pointer<TSceneAsset> Function(
         ffi.Pointer<TEngine>,

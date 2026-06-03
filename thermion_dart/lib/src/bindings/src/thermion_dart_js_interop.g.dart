@@ -2993,6 +2993,7 @@ extension type GeneratedBindings(NativeLibrary _) implements JSObject {
     Pointer<TEngine> engine,
     EntityId entity,
   );
+  external size_t _Diag_getHeapBytes();
   external Pointer<TSceneAsset> _SceneAsset_createFromBuffers(
     Pointer<TEngine> tEngine,
     Pointer<TVertexBuffer> tVertexBuffer,
@@ -9886,6 +9887,11 @@ int RenderableBuilder_build(
 ) {
   final result = GeneratedBindings.instance
       ._RenderableBuilder_build(builder.cast(), engine.cast(), entity);
+  return result;
+}
+
+Dart__darwin_size_t Diag_getHeapBytes() {
+  final result = GeneratedBindings.instance._Diag_getHeapBytes();
   return result;
 }
 

@@ -720,7 +720,9 @@ class ViewerBuilder {
   }
 
   Future execute(Future Function(ViewerBuildResult result) fn) async {
+    final heap0 = currentHeapBytes();
     final buildResult = await buildWithAssets();
+    final heap1 = currentHeapBytes();
 
     // Find the first sun light entity (if any)
     ThermionEntity? sunEntity;
@@ -745,9 +747,24 @@ class ViewerBuilder {
     try {
       await fn.call(viewerBuildResult);
     } finally {
+      final heap2 = currentHeapBytes();
       await buildResult.viewer.dispose();
       await FilamentApp.instance!.destroySwapChain(buildResult.swapChain);
+      final heap3 = currentHeapBytes();
+      // [heap-diag] entry build(+kB) body(+kB) teardown(+kB) net(+kB) — easy
+      // to grep / chart across a suite.
+      print('[heap-diag] '
+          'entry=${_kb(heap0)} '
+          'build=+${_kb(heap1 - heap0)} '
+          'body=+${_kb(heap2 - heap1)} '
+          'teardown=${_kb(heap3 - heap2)} '
+          'net=+${_kb(heap3 - heap0)}');
     }
+  }
+
+  static String _kb(int bytes) {
+    final kb = bytes / 1024;
+    return '${kb.toStringAsFixed(0)}kB';
   }
 }
 
