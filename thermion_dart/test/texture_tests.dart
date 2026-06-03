@@ -30,6 +30,7 @@ void main() async {
         PixelDataType.FLOAT,
       );
       await texture.dispose();
+      await image.destroy();
     });
   });
 
@@ -57,6 +58,7 @@ void main() async {
         PixelDataType.FLOAT,
       );
       await texture.dispose();
+      await image.destroy();
     });
   });
 
@@ -138,13 +140,17 @@ void main() async {
 
       await texture.setImage(
         0,
-        data.buffer.asUint8List(data.offsetInBytes),
+        // Explicit length: on web, data.buffer is the whole WASM heap, so
+        // asUint8List(offset) alone would yield a view spanning hundreds of
+        // MB and Texture_setImage would try to copy all of it.
+        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
         512,
         512,
         PixelDataFormat.RGBA,
         PixelDataType.FLOAT,
       );
       await texture.dispose();
+      await image.destroy();
     });
   });
 

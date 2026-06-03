@@ -507,6 +507,13 @@ abstract class LinearImage {
 
     await texture.setLinearImage(decodedImage, pixelDataFormat, pixelDataType);
 
+    // NOTE: do not destroy decodedImage here — Filament's Texture_loadImage
+    // hands its raw pixel pointer to PixelBufferDescriptor and the GPU upload
+    // may still be pending on the render thread. Freeing the image before the
+    // upload completes corrupts the copy. Until Texture_loadImage takes a
+    // callback (or copies), callers leak the intermediate LinearImage by
+    // design. The caller (or test) must destroy it after the texture is gone.
+
     return texture;
   }
 }
