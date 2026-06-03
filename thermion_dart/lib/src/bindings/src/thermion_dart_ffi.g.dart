@@ -653,6 +653,11 @@ external ffi.Pointer<TGltfAssetLoader> GltfAssetLoader_create(
   ffi.Pointer<TNameComponentManager> tNameComponentManager,
 );
 
+@ffi.Native<ffi.Void Function(ffi.Pointer<TGltfAssetLoader>)>(isLeaf: true)
+external void GltfAssetLoader_destroy(
+  ffi.Pointer<TGltfAssetLoader> tAssetLoader,
+);
+
 @ffi.Native<
     ffi.Pointer<TFilamentAsset> Function(
         ffi.Pointer<TEngine>,
@@ -1239,6 +1244,11 @@ external ffi.Pointer<ffi.Char> View_getName(
 @ffi.Native<ffi.Pointer<TNameComponentManager> Function()>(isLeaf: true)
 external ffi.Pointer<TNameComponentManager> NameComponentManager_create();
 
+@ffi.Native<ffi.Void Function(ffi.Pointer<TNameComponentManager>)>(isLeaf: true)
+external void NameComponentManager_destroy(
+  ffi.Pointer<TNameComponentManager> tNameComponentManager,
+);
+
 @ffi.Native<
     ffi.Pointer<ffi.Char> Function(
         ffi.Pointer<TNameComponentManager>, EntityId)>(isLeaf: true)
@@ -1484,6 +1494,11 @@ external int Texture_getHeight(
 external int Texture_getDepth(
   ffi.Pointer<TTexture> tTexture,
   int level,
+);
+
+@ffi.Native<ffi.UnsignedInt Function(ffi.Pointer<TTexture>)>(isLeaf: true)
+external int Texture_getFormat(
+  ffi.Pointer<TTexture> tTexture,
 );
 
 @ffi.Native<ffi.UnsignedInt Function(ffi.Pointer<TTexture>, ffi.Uint32)>(
@@ -1743,6 +1758,9 @@ external void RenderManager_requestRender(
 external void RenderManager_attachToRenderThread(
   ffi.Pointer<TRenderManager> tRenderer,
 );
+
+@ffi.Native<ffi.Void Function()>(isLeaf: true)
+external void RenderManager_detachFromRenderThread();
 
 @ffi.Native<ffi.Void Function(ffi.Pointer<TRenderManager>, ffi.Bool)>(
     isLeaf: true)
@@ -2898,6 +2916,15 @@ external void AnimationManager_createRenderThread(
 );
 
 @ffi.Native<
+    ffi.Void Function(
+        ffi.Pointer<TAnimationManager>, ffi.Uint32, VoidCallback)>(isLeaf: true)
+external void AnimationManager_destroyRenderThread(
+  ffi.Pointer<TAnimationManager> tAnimationManager,
+  int requestId,
+  VoidCallback onComplete,
+);
+
+@ffi.Native<
         ffi.Void Function(
             ffi.UnsignedInt,
             ffi.Pointer<ffi.Void>,
@@ -2928,6 +2955,16 @@ external void Engine_createRendererRenderThread(
   ffi.Pointer<TEngine> tEngine,
   ffi.Pointer<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<TRenderer>)>>
       onComplete,
+);
+
+@ffi.Native<
+    ffi.Void Function(ffi.Pointer<TEngine>, ffi.Pointer<TRenderer>, ffi.Uint32,
+        VoidCallback)>(isLeaf: true)
+external void Engine_destroyRendererRenderThread(
+  ffi.Pointer<TEngine> tEngine,
+  ffi.Pointer<TRenderer> tRenderer,
+  int requestId,
+  VoidCallback onComplete,
 );
 
 @ffi.Native<
@@ -3023,16 +3060,6 @@ external void Engine_buildMaterialRenderThread(
     isLeaf: true)
 external void Engine_destroyRenderThread(
   ffi.Pointer<TEngine> tEngine,
-  int requestId,
-  VoidCallback onComplete,
-);
-
-@ffi.Native<
-    ffi.Void Function(ffi.Pointer<TEngine>, ffi.Pointer<TRenderer>, ffi.Uint32,
-        VoidCallback)>(isLeaf: true)
-external void Engine_destroyRendererRenderThread(
-  ffi.Pointer<TEngine> tEngine,
-  ffi.Pointer<TRenderer> tRenderer,
   int requestId,
   VoidCallback onComplete,
 );
@@ -4529,6 +4556,15 @@ external void GltfAssetLoader_createRenderThread(
 
 @ffi.Native<
     ffi.Void Function(
+        ffi.Pointer<TGltfAssetLoader>, ffi.Uint32, VoidCallback)>(isLeaf: true)
+external void GltfAssetLoader_destroyRenderThread(
+  ffi.Pointer<TGltfAssetLoader> tAssetLoader,
+  int requestId,
+  VoidCallback onComplete,
+);
+
+@ffi.Native<
+    ffi.Void Function(
         ffi.Pointer<TEngine>,
         ffi.Pointer<
             ffi.NativeFunction<
@@ -5696,6 +5732,11 @@ external ffi.Pointer<ffi.Char> SceneAsset_getBoneName(
     isLeaf: true)
 external ffi.Pointer<TAnimationManager> AnimationManager_create(
   ffi.Pointer<TEngine> tEngine,
+);
+
+@ffi.Native<ffi.Void Function(ffi.Pointer<TAnimationManager>)>(isLeaf: true)
+external void AnimationManager_destroy(
+  ffi.Pointer<TAnimationManager> tAnimationManager,
 );
 
 @ffi.Native<ffi.Void Function(ffi.Pointer<TAnimationManager>, ffi.Uint64)>(

@@ -404,6 +404,9 @@ extension type GeneratedBindings(NativeLibrary _) implements JSObject {
     Pointer<TMaterialProvider> tMaterialProvider,
     Pointer<TNameComponentManager> tNameComponentManager,
   );
+  external void _GltfAssetLoader_destroy(
+    Pointer<TGltfAssetLoader> tAssetLoader,
+  );
   external Pointer<TFilamentAsset> _GltfAssetLoader_load(
     Pointer<TEngine> tEngine,
     Pointer<TGltfAssetLoader> tAssetLoader,
@@ -731,6 +734,9 @@ extension type GeneratedBindings(NativeLibrary _) implements JSObject {
     Pointer<TView> tView,
   );
   external Pointer<TNameComponentManager> _NameComponentManager_create();
+  external void _NameComponentManager_destroy(
+    Pointer<TNameComponentManager> tNameComponentManager,
+  );
   external Pointer<Char> _NameComponentManager_getName(
     Pointer<TNameComponentManager> tNameComponentManager,
     EntityId entity,
@@ -860,6 +866,9 @@ extension type GeneratedBindings(NativeLibrary _) implements JSObject {
   external int _Texture_getDepth(
     Pointer<TTexture> tTexture,
     int level,
+  );
+  external int _Texture_getFormat(
+    Pointer<TTexture> tTexture,
   );
   external int _Texture_getUsage(
     Pointer<TTexture> tTexture,
@@ -1005,6 +1014,7 @@ extension type GeneratedBindings(NativeLibrary _) implements JSObject {
   external void _RenderManager_attachToRenderThread(
     Pointer<TRenderManager> tRenderer,
   );
+  external void _RenderManager_detachFromRenderThread();
   external void _RenderManager_setPaused(
     Pointer<TRenderManager> tRenderer,
     bool paused,
@@ -1661,6 +1671,11 @@ extension type GeneratedBindings(NativeLibrary _) implements JSObject {
     Pointer<NativeFunction<void Function(PointerClass<TAnimationManager>)>>
         onComplete,
   );
+  external void _AnimationManager_destroyRenderThread(
+    Pointer<TAnimationManager> tAnimationManager,
+    int requestId,
+    VoidCallback onComplete,
+  );
   external void _Engine_createRenderThread(
     int backend,
     Pointer<Void> platform,
@@ -1672,6 +1687,12 @@ extension type GeneratedBindings(NativeLibrary _) implements JSObject {
   external void _Engine_createRendererRenderThread(
     Pointer<TEngine> tEngine,
     Pointer<NativeFunction<void Function(PointerClass<TRenderer>)>> onComplete,
+  );
+  external void _Engine_destroyRendererRenderThread(
+    Pointer<TEngine> tEngine,
+    Pointer<TRenderer> tRenderer,
+    int requestId,
+    VoidCallback onComplete,
   );
   external void _Engine_createSwapChainRenderThread(
     Pointer<TEngine> tEngine,
@@ -1709,12 +1730,6 @@ extension type GeneratedBindings(NativeLibrary _) implements JSObject {
   );
   external void _Engine_destroyRenderThread(
     Pointer<TEngine> tEngine,
-    int requestId,
-    VoidCallback onComplete,
-  );
-  external void _Engine_destroyRendererRenderThread(
-    Pointer<TEngine> tEngine,
-    Pointer<TRenderer> tRenderer,
     int requestId,
     VoidCallback onComplete,
   );
@@ -2438,6 +2453,11 @@ extension type GeneratedBindings(NativeLibrary _) implements JSObject {
     Pointer<NativeFunction<void Function(PointerClass<TGltfAssetLoader>)>>
         callback,
   );
+  external void _GltfAssetLoader_destroyRenderThread(
+    Pointer<TGltfAssetLoader> tAssetLoader,
+    int requestId,
+    VoidCallback onComplete,
+  );
   external void _GltfResourceLoader_createRenderThread(
     Pointer<TEngine> tEngine,
     Pointer<NativeFunction<void Function(PointerClass<TGltfResourceLoader>)>>
@@ -3079,6 +3099,9 @@ extension type GeneratedBindings(NativeLibrary _) implements JSObject {
   );
   external Pointer<TAnimationManager> _AnimationManager_create(
     Pointer<TEngine> tEngine,
+  );
+  external void _AnimationManager_destroy(
+    Pointer<TAnimationManager> tAnimationManager,
   );
   external void _AnimationManager_update(
     Pointer<TAnimationManager> tAnimationManager,
@@ -4128,6 +4151,14 @@ Pointer<TGltfAssetLoader> GltfAssetLoader_create(
   return Pointer<TGltfAssetLoader>(result);
 }
 
+void GltfAssetLoader_destroy(
+  Pointer<TGltfAssetLoader> tAssetLoader,
+) {
+  final result =
+      GeneratedBindings.instance._GltfAssetLoader_destroy(tAssetLoader.cast());
+  return result;
+}
+
 Pointer<TFilamentAsset> GltfAssetLoader_load(
   Pointer<TEngine> tEngine,
   Pointer<TGltfAssetLoader> tAssetLoader,
@@ -4862,6 +4893,14 @@ Pointer<TNameComponentManager> NameComponentManager_create() {
   return Pointer<TNameComponentManager>(result);
 }
 
+void NameComponentManager_destroy(
+  Pointer<TNameComponentManager> tNameComponentManager,
+) {
+  final result = GeneratedBindings.instance
+      ._NameComponentManager_destroy(tNameComponentManager.cast());
+  return result;
+}
+
 Pointer<Char> NameComponentManager_getName(
   Pointer<TNameComponentManager> tNameComponentManager,
   DartEntityId entity,
@@ -5128,6 +5167,13 @@ int Texture_getDepth(
 ) {
   final result =
       GeneratedBindings.instance._Texture_getDepth(tTexture.cast(), level);
+  return result;
+}
+
+int Texture_getFormat(
+  Pointer<TTexture> tTexture,
+) {
+  final result = GeneratedBindings.instance._Texture_getFormat(tTexture.cast());
   return result;
 }
 
@@ -5457,6 +5503,12 @@ void RenderManager_attachToRenderThread(
 ) {
   final result = GeneratedBindings.instance
       ._RenderManager_attachToRenderThread(tRenderer.cast());
+  return result;
+}
+
+void RenderManager_detachFromRenderThread() {
+  final result =
+      GeneratedBindings.instance._RenderManager_detachFromRenderThread();
   return result;
 }
 
@@ -6916,6 +6968,19 @@ void AnimationManager_createRenderThread(
   return result;
 }
 
+void AnimationManager_destroyRenderThread(
+  Pointer<TAnimationManager> tAnimationManager,
+  int requestId,
+  DartVoidCallback onComplete,
+) {
+  final result = GeneratedBindings.instance
+      ._AnimationManager_destroyRenderThread(
+          tAnimationManager.cast(),
+          requestId,
+          onComplete as Pointer<NativeFunction<VoidCallbackFunction>>);
+  return result;
+}
+
 void Engine_createRenderThread(
   int backend,
   Pointer<Void> platform,
@@ -6940,6 +7005,20 @@ void Engine_createRendererRenderThread(
 ) {
   final result = GeneratedBindings.instance
       ._Engine_createRendererRenderThread(tEngine.cast(), onComplete.cast());
+  return result;
+}
+
+void Engine_destroyRendererRenderThread(
+  Pointer<TEngine> tEngine,
+  Pointer<TRenderer> tRenderer,
+  int requestId,
+  DartVoidCallback onComplete,
+) {
+  final result = GeneratedBindings.instance._Engine_destroyRendererRenderThread(
+      tEngine.cast(),
+      tRenderer.cast(),
+      requestId,
+      onComplete as Pointer<NativeFunction<VoidCallbackFunction>>);
   return result;
 }
 
@@ -7018,20 +7097,6 @@ void Engine_destroyRenderThread(
 ) {
   final result = GeneratedBindings.instance._Engine_destroyRenderThread(
       tEngine.cast(),
-      requestId,
-      onComplete as Pointer<NativeFunction<VoidCallbackFunction>>);
-  return result;
-}
-
-void Engine_destroyRendererRenderThread(
-  Pointer<TEngine> tEngine,
-  Pointer<TRenderer> tRenderer,
-  int requestId,
-  DartVoidCallback onComplete,
-) {
-  final result = GeneratedBindings.instance._Engine_destroyRendererRenderThread(
-      tEngine.cast(),
-      tRenderer.cast(),
       requestId,
       onComplete as Pointer<NativeFunction<VoidCallbackFunction>>);
   return result;
@@ -8636,6 +8701,17 @@ void GltfAssetLoader_createRenderThread(
   return result;
 }
 
+void GltfAssetLoader_destroyRenderThread(
+  Pointer<TGltfAssetLoader> tAssetLoader,
+  int requestId,
+  DartVoidCallback onComplete,
+) {
+  final result = GeneratedBindings.instance
+      ._GltfAssetLoader_destroyRenderThread(tAssetLoader.cast(), requestId,
+          onComplete as Pointer<NativeFunction<VoidCallbackFunction>>);
+  return result;
+}
+
 void GltfResourceLoader_createRenderThread(
   Pointer<TEngine> tEngine,
   Pointer<NativeFunction<void Function(Pointer<TGltfResourceLoader>)>> callback,
@@ -10064,6 +10140,14 @@ Pointer<TAnimationManager> AnimationManager_create(
   final result =
       GeneratedBindings.instance._AnimationManager_create(tEngine.cast());
   return Pointer<TAnimationManager>(result);
+}
+
+void AnimationManager_destroy(
+  Pointer<TAnimationManager> tAnimationManager,
+) {
+  final result = GeneratedBindings.instance
+      ._AnimationManager_destroy(tAnimationManager.cast());
+  return result;
 }
 
 void AnimationManager_update(
