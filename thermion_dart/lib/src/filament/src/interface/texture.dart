@@ -491,9 +491,19 @@ abstract class LinearImage {
     final decodedImage = await FilamentApp.instance!
         .decodeImage(data, requireAlpha: requireAlpha);
 
+    // generateMipmaps() requires BLIT_SRC | BLIT_DST per Filament's
+    // Texture::generateMipmaps doc. Native backends often relax this, WebGL
+    // does not (throws PreconditionPanic). Include the flags whenever the
+    // caller asks for >1 level so the mip path works on every backend.
+    final flags = <TextureUsage>{TextureUsage.TEXTURE_USAGE_SAMPLEABLE};
+    if (levels > 1) {
+      flags.add(TextureUsage.TEXTURE_USAGE_BLIT_SRC);
+      flags.add(TextureUsage.TEXTURE_USAGE_BLIT_DST);
+    }
+
     final texture = await FilamentApp.instance!.createTexture(
         await decodedImage.getWidth(), await decodedImage.getHeight(),
-        textureFormat: textureFormat, levels: levels);
+        flags: flags, textureFormat: textureFormat, levels: levels);
 
     await texture.setLinearImage(decodedImage, pixelDataFormat, pixelDataType);
 
