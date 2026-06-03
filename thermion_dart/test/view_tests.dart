@@ -12,6 +12,7 @@ import 'package:thermion_dart/src/filament/src/implementation/ffi_vertex_buffer.
 import 'package:thermion_dart/src/filament/src/implementation/ffi_view.dart';
 import 'package:thermion_dart/thermion_dart.dart';
 import 'helpers.dart';
+import 'src/test_io.dart' show isWeb;
 
 void main() async {
   final testHelper = TestHelper("view");
@@ -170,13 +171,13 @@ void main() async {
         results.first.$2,
         viewportDimensions.width,
         viewportDimensions.height,
-        p.join(testHelper.outDir.path, "multi_view_same_camera_0.bmp"),
+        p.join(testHelper.outDirPath, "multi_view_same_camera_0.bmp"),
         isFloat: true);
     await savePixelBufferToBmp(
         results.last.$2,
         viewportDimensions.width,
         viewportDimensions.height,
-        p.join(testHelper.outDir.path, "multi_view_same_camera_1.bmp"),
+        p.join(testHelper.outDirPath, "multi_view_same_camera_1.bmp"),
         isFloat: true);
 
     await FilamentApp.instance!.destroySwapChain(swapChain);
@@ -273,7 +274,7 @@ void main() async {
         result.first.$2,
         viewportDimensions.width,
         viewportDimensions.height,
-        p.join(testHelper.outDir.path, "render_target_output.bmp"),
+        p.join(testHelper.outDirPath, "render_target_output.bmp"),
         isFloat: true);
 
     var materialInstance2 = await FilamentApp.instance!
@@ -302,7 +303,7 @@ void main() async {
         result.first.$2,
         viewportDimensions.width,
         viewportDimensions.height,
-        p.join(testHelper.outDir.path, "render_target_as_texture.bmp"),
+        p.join(testHelper.outDirPath, "render_target_as_texture.bmp"),
         isFloat: true);
 
     await FilamentApp.instance!.destroySwapChain(swapChain);
@@ -357,13 +358,13 @@ void main() async {
         result.first.$2,
         viewportDimensions.width,
         viewportDimensions.height,
-        p.join(testHelper.outDir.path, "two_views_same_render_target1.bmp"),
+        p.join(testHelper.outDirPath, "two_views_same_render_target1.bmp"),
         isFloat: true);
     await savePixelBufferToBmp(
         result.last.$2,
         viewportDimensions.width,
         viewportDimensions.height,
-        p.join(testHelper.outDir.path, "two_views_same_render_target2.bmp"),
+        p.join(testHelper.outDirPath, "two_views_same_render_target2.bmp"),
         isFloat: true);
     await FilamentApp.instance!.destroySwapChain(swapChain);
   });
@@ -415,7 +416,7 @@ void main() async {
         result.first.$2,
         viewportDimensions.width,
         viewportDimensions.height,
-        p.join(testHelper.outDir.path, "render_target_output.bmp"),
+        p.join(testHelper.outDirPath, "render_target_output.bmp"),
         isFloat: true);
 
     var materialInstance2 = await FilamentApp.instance!
@@ -444,7 +445,7 @@ void main() async {
         result.first.$2,
         viewportDimensions.width,
         viewportDimensions.height,
-        p.join(testHelper.outDir.path, "render_target_as_texture.bmp"),
+        p.join(testHelper.outDirPath, "render_target_as_texture.bmp"),
         isFloat: true);
 
     await FilamentApp.instance!.destroySwapChain(swapChain);
@@ -776,7 +777,7 @@ void main() async {
 
       await result.viewer.view.setHighlightOverlayEnabled(false);
     });
-  });
+  }, skip: isWeb ? 'Requires HTTP asset serving for FlightHelmet glTF' : null);
 
   test('VSM shadow options set/get', () async {
     await ViewerBuilder(testHelper)

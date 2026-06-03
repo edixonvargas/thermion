@@ -273,9 +273,9 @@ void main() async {
         await cube.setMaterialInstanceAt(ubershader);
 
         await savePixelBufferToBmp(textureProjection.getColorBuffer(), width,
-            height, "${testHelper.outDir.path}/initial_$i.bmp");
+            height, "${testHelper.outDirPath}/initial_$i.bmp");
         // await savePixelBufferToBmp(projectedPixelBuffer, width, height,
-        //     "${testHelper.outDir.path}/initial_projected_uv_mapped_$i.bmp");
+        //     "${testHelper.outDirPath}/initial_projected_uv_mapped_$i.bmp");
 
         await vdtmTexture.setImage3D(
             0,

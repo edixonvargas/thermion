@@ -20,7 +20,7 @@ Future<Uint8List> savePixelBufferToBmp(
     {bool hasAlpha = true, bool isFloat = true, int numChannels = 0}) async {
   var data = await pixelBufferToBmp(pixelBuffer, width, height,
       hasAlpha: hasAlpha, isFloat: isFloat, numChannels: numChannels);
-  writeFileBytesSync(outputPath, data);
+  await writeFileBytes(outputPath, data);
   Logger.root.info("Wrote bitmap to ${outputPath}");
   return data;
 }
@@ -30,7 +30,7 @@ Future<Uint8List> savePixelBufferToPng(
     {bool hasAlpha = true, bool isFloat = true, int numChannels = 0}) async {
   var data = await pixelBufferToPng(pixelBuffer, width, height,
       hasAlpha: hasAlpha, isFloat: isFloat, numChannels: numChannels);
-  writeFileBytesSync(outputPath, data);
+  await writeFileBytes(outputPath, data);
   Logger.root.info("Wrote bitmap to ${outputPath}");
   return data;
 }
@@ -57,8 +57,8 @@ class TestHelper {
   ///
   ///
   Future<Texture> createTextureFromImage(TestHelper testHelper) async {
-    final image = await FilamentApp.instance!.decodeImage(
-        readFileBytesSync("${testHelper.assetsDir}/cube_texture_512x512.png"));
+    final image = await FilamentApp.instance!.decodeImage(await loadResourceBytes(
+        "${testHelper.assetsDir}/cube_texture_512x512.png"));
     final texture = await FilamentApp.instance!
         .createTexture(await image.getWidth(), await image.getHeight());
     await texture.setLinearImage(
@@ -68,13 +68,13 @@ class TestHelper {
 
   Future<MaterialInstance> loadViewSpaceMaterial() async {
     final material = await FilamentApp.instance!.createMaterial(
-        readFileBytesSync("${assetsDir}/viewspace.filamat"));
+        await loadResourceBytes("${assetsDir}/viewspace.filamat"));
     return material.createInstance();
   }
 
   Future<MaterialInstance> loadCustomAttributeMaterial() async {
     final material = await FilamentApp.instance!.createMaterial(
-        readFileBytesSync("${assetsDir}/customattributes.filamat"));
+        await loadResourceBytes("${assetsDir}/customattributes.filamat"));
     return material.createInstance();
   }
 
@@ -89,7 +89,7 @@ class TestHelper {
     double a = 1.0,
   }) async {
     final material = await FilamentApp.instance!.createMaterial(
-      readFileBytesSync("${assetsDir}/solidcolor.filamat"),
+      await loadResourceBytes("${assetsDir}/solidcolor.filamat"),
     );
     final instance = await material.createInstance();
     await instance.setParameterFloat4("color", r, g, b, a);
@@ -197,9 +197,11 @@ class TestHelper {
         hasStencilBuffer: createStencilBuffer) as FFISwapChain;
 
     RenderTarget? renderTarget;
+    Texture? rtColorTexture;
+    Texture? rtDepthTexture;
     if (createRenderTarget) {
       Logger.root.info("Creating texture of size ${viewportDimensions}");
-      var color = await FilamentApp.instance!.createTexture(
+      rtColorTexture = await FilamentApp.instance!.createTexture(
         viewportDimensions.width,
         viewportDimensions.height,
         flags: {
@@ -212,9 +214,9 @@ class TestHelper {
 
       Logger.root.info("Created color texture for test render target");
 
-      var width = await color.getWidth();
-      var height = await color.getHeight();
-      var depth = await FilamentApp.instance!.createTexture(
+      var width = await rtColorTexture.getWidth();
+      var height = await rtColorTexture.getHeight();
+      rtDepthTexture = await FilamentApp.instance!.createTexture(
         viewportDimensions.width, viewportDimensions.height,
         flags: {
           TextureUsage.TEXTURE_USAGE_DEPTH_ATTACHMENT,
@@ -227,20 +229,31 @@ class TestHelper {
                 ? TextureFormat.DEPTH32F_STENCIL8
                 : TextureFormat.DEPTH24_STENCIL8
             : TextureFormat.DEPTH32F,
-        // importedTextureHandle: metalDepthTexture.metalTextureAddress
       );
 
       Logger.root.info("Created depth texture for test render target");
 
       renderTarget = await FilamentApp.instance!.createRenderTarget(
           viewportDimensions.width, viewportDimensions.height,
-          color: color, depth: depth) as FFIRenderTarget;
+          color: rtColorTexture, depth: rtDepthTexture) as FFIRenderTarget;
     }
 
     var viewer = ThermionViewerFFI();
     await viewer.initialized;
     await FilamentApp.instance!.renderManager.attach(viewer.view, swapChain);
 
+    // Clean up all resources created by this helper when the viewer is
+    // disposed. Without this, render targets / textures / cameras pile up
+    // across sequential tests and blow the 10 MB WASM stack (the engine's
+    // per-frame traversal scales with live object count).
+    final rt = renderTarget;
+    final ct = rtColorTexture;
+    final dt = rtDepthTexture;
+    viewer.onDispose(() async {
+      if (rt != null) await (rt as FFIRenderTarget).destroy();
+      if (ct != null) await ct.destroy();
+      if (dt != null) await dt.destroy();
+    });
 
     if (renderTarget != null) {
       await viewer.view.setRenderTarget(renderTarget);

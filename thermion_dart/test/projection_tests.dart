@@ -91,13 +91,13 @@ void main() async {
               cube);
           final color = result.sourceView!;
           await savePixelBufferToBmp(
-              color, width, height, "${testHelper.outDir.path}/color_$i.bmp");
+              color, width, height, "${testHelper.outDirPath}/color_$i.bmp");
           final depth = result.depth;
           await savePixelBufferToBmp(
-              depth, width, height, "${testHelper.outDir.path}/depth_$i.bmp");
+              depth, width, height, "${testHelper.outDirPath}/depth_$i.bmp");
           final projected = result.projected;
           await savePixelBufferToBmp(projected, width, height,
-              "${testHelper.outDir.path}/projected_$i.bmp");
+              "${testHelper.outDirPath}/projected_$i.bmp");
           await cube.setMaterialInstanceAt(ubershader);
 
           final data = await projectedImage.getData();
@@ -179,7 +179,7 @@ void main() async {
         data.setRange(0, data.length, blendedImage);
 
         await savePixelBufferToBmp(blendedImage.buffer.asUint8List(), width,
-            height, "${testHelper.outDir.path}/blended.bmp",
+            height, "${testHelper.outDirPath}/blended.bmp",
             hasAlpha: true, isFloat: true);
 
         // Update the texture with the blended image

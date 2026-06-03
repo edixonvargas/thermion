@@ -27,7 +27,7 @@ Future<Uint8List> loadResourceBytes(String uri) async {
 
 Uint8List readFileBytesSync(String path) => File(path).readAsBytesSync();
 
-void writeFileBytesSync(String path, Uint8List bytes) =>
+Future<void> writeFileBytes(String path, Uint8List bytes) async =>
     File(path).writeAsBytesSync(bytes);
 
 void createDirSync(String path) => Directory(path).createSync(recursive: true);
