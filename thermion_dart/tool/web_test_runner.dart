@@ -22,6 +22,8 @@
 //                    that load materials/textures/glTF/IBL/skybox assets.
 //   --no-proxy       assume the proxy is already running; do not start one
 //   --clean          delete the wrappers this run generated when finished
+//   -N <regex>       forwarded to `dart test --name=<regex>` (also --name=<regex>)
+//   -n <substring>   forwarded to `dart test --plain-name=<sub>` (also --plain-name=<sub>)
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -91,7 +93,12 @@ Future<void> main(List<String> args) async {
   var clean = false;
   String? assets;
   final files = <String>[];
-  for (final a in args) {
+  // Test-name filters passed straight through to `dart test`. Supports the
+  // same forms as the underlying runner: --name=<regex> / -N <regex>
+  // (substring-as-regex) and --plain-name=<str> / -n <str> (substring match).
+  final passthrough = <String>[];
+  for (var i = 0; i < args.length; i++) {
+    final a = args[i];
     if (a.startsWith('--port=')) {
       port = int.parse(a.substring('--port='.length));
     } else if (a.startsWith('--timeout=')) {
@@ -104,6 +111,20 @@ Future<void> main(List<String> args) async {
       manageProxy = false;
     } else if (a == '--clean') {
       clean = true;
+    } else if (a.startsWith('--name=') || a.startsWith('--plain-name=')) {
+      passthrough.add(a);
+    } else if (a == '-N' || a == '--name') {
+      if (i + 1 >= args.length) {
+        stderr.writeln('$a requires a value');
+        exit(64);
+      }
+      passthrough.addAll(['--name', args[++i]]);
+    } else if (a == '-n' || a == '--plain-name') {
+      if (i + 1 >= args.length) {
+        stderr.writeln('$a requires a value');
+        exit(64);
+      }
+      passthrough.addAll(['--plain-name', args[++i]]);
     } else if (a.startsWith('--')) {
       stderr.writeln('unknown option: $a');
       exit(64);
@@ -189,6 +210,7 @@ Future<void> main(List<String> args) async {
         '--timeout', timeout,
         '--reporter=expanded',
         '--file-reporter=json:$jsonPath',
+        ...passthrough,
         ...targets,
       ],
       mode: ProcessStartMode.inheritStdio,
