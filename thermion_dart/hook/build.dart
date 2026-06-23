@@ -144,7 +144,11 @@ void main(List<String> args) async {
     var frameworks = [];
 
     if (targetOS != OS.windows) {
-      flags.addAll(['-std=c++17']);
+      // Filament 1.58.0's math/half.h specializes std::is_floating_point /
+      // std::is_arithmetic, which newer libc++ (Xcode 26+) forbids as a hard
+      // error via [[__no_specializations__]]. Downgrade that diagnostic so the
+      // vendored Filament headers still compile on the current toolchain.
+      flags.addAll(['-std=c++17', '-Wno-invalid-specialization']);
     } else {
       defines["WIN32"] = "1";
       defines["_DLL"] = "1";
