@@ -162,21 +162,27 @@ namespace thermion
             std::fill(mUVs->begin(), mUVs->end(), filament::math::float2{0.0f, 0.0f});
         }
 
+        // The ubershader material requires UV1 in addition to UV0 (its required
+        // attribute set is 0x1f). Declare UV1 alongside UV0 and back it with the
+        // same UV data so the renderable's vertex layout satisfies the material;
+        // otherwise the build is rejected ("missing required attributes (0x1f),
+        // declared=0xf") and the geometry never renders.
         auto vertexBufferBuilder =
             VertexBuffer::Builder()
                 .vertexCount(mVertices->size())
                 .attribute(VertexAttribute::POSITION, 0, VertexBuffer::AttributeType::FLOAT3)
                 .attribute(VertexAttribute::UV0, 1, VertexBuffer::AttributeType::FLOAT2)
-                .attribute(VertexAttribute::COLOR, 2, VertexBuffer::AttributeType::FLOAT4);
+                .attribute(VertexAttribute::UV1, 2, VertexBuffer::AttributeType::FLOAT2)
+                .attribute(VertexAttribute::COLOR, 3, VertexBuffer::AttributeType::FLOAT4);
 
         if (mNormals->empty())
         {
-            vertexBufferBuilder = vertexBufferBuilder.bufferCount(3);
+            vertexBufferBuilder = vertexBufferBuilder.bufferCount(4);
         }
         else
         {
-            vertexBufferBuilder.bufferCount(4)
-                .attribute(VertexAttribute::TANGENTS, 3, VertexBuffer::AttributeType::FLOAT4);
+            vertexBufferBuilder.bufferCount(5)
+                .attribute(VertexAttribute::TANGENTS, 4, VertexBuffer::AttributeType::FLOAT4);
         }
 
         auto vertexBuffer = vertexBufferBuilder.build(*mEngine);
@@ -196,9 +202,19 @@ namespace thermion
                                       },
                                       mUVs));
 
+        // UV1 reuses the UV0 data (the flat-coloured bands sample no texture, so
+        // the values are irrelevant — only the attribute's presence matters).
+        vertexBuffer->setBufferAt(*mEngine, 2,
+                                  VertexBuffer::BufferDescriptor(
+                                      mUVs->data(), mUVs->size() * sizeof(filament::math::float2),
+                                      [](void *, size_t, void *data) {
+
+                                      },
+                                      nullptr));
+
         auto dummyColors = new std::vector<filament::math::float4>(
             mVertices->size(), filament::math::float4{1.0f, 1.0f, 1.0f, 1.0f});
-        vertexBuffer->setBufferAt(*mEngine, 2,
+        vertexBuffer->setBufferAt(*mEngine, 3,
                                   VertexBuffer::BufferDescriptor(
                                       dummyColors->data(), dummyColors->size() * sizeof(math::float4),
                                       [](void *, size_t, void *data)
@@ -229,7 +245,7 @@ namespace thermion
             auto quats = new std::vector<filament::math::quatf>(mVertices->size());
             orientation->getQuats(quats->data(), mVertices->size());
 
-            vertexBuffer->setBufferAt(*mEngine, 3,
+            vertexBuffer->setBufferAt(*mEngine, 4,
                                       VertexBuffer::BufferDescriptor(
                                           quats->data(), quats->size() * sizeof(math::quatf),
                                           [](void *, size_t, void *data)
