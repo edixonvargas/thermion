@@ -30,6 +30,11 @@ abstract class ThermionViewer {
   View get view;
 
   ///
+  /// The Filament scene this viewer renders (add/remove entities directly).
+  ///
+  Scene get scene;
+
+  ///
   /// If [true], this Viewer should render itself
   ///
   bool get rendering;
