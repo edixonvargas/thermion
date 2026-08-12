@@ -411,8 +411,12 @@ class FFIAsset extends ThermionAsset {
   ///
   Future setVisibilityLayer(
       ThermionEntity entity, VisibilityLayers layer) async {
-    RenderableManager_setVisibilityLayer(
-        app.renderableManager, entity, layer.value);
+    // Runs on the render thread: mutating a renderable's layer mask must
+    // never race the renderer.
+    await withBoolCallback((cb) {
+      RenderableManager_setVisibilityLayerRenderThread(
+          app.renderableManager, entity, layer.value, cb);
+    });
   }
 
   ///
@@ -903,12 +907,15 @@ class FFIAsset extends ThermionAsset {
   }
 
   ///
-  ///
+  /// Runs on the render thread: applying the animation updates GPU-side bone
+  /// matrices, which must never race the renderer.
   ///
   @override
   Future setGltfAnimationTime(int index, double timeSecs) async {
-    AnimationManager_setGltfAnimationTime(
-        animationManager, asset, index, timeSecs);
+    await withBoolCallback((cb) {
+      AnimationManager_setGltfAnimationTimeRenderThread(
+          animationManager, asset, index, timeSecs, cb);
+    });
   }
 
   ///

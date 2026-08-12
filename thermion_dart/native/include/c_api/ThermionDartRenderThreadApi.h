@@ -178,6 +178,25 @@ namespace thermion
             int numWeights,
             void (*callback)(bool));
 
+        EMSCRIPTEN_KEEPALIVE void AnimationManager_setGltfAnimationTimeRenderThread(
+            TAnimationManager *tAnimationManager,
+            TSceneAsset *tSceneAsset,
+            int animationIndex,
+            float timeSecs,
+            void (*callback)(bool));
+
+        EMSCRIPTEN_KEEPALIVE void View_setLayerEnabledRenderThread(
+            TView *tView,
+            int layer,
+            bool enabled,
+            void (*callback)(bool));
+
+        EMSCRIPTEN_KEEPALIVE void RenderableManager_setVisibilityLayerRenderThread(
+            TRenderableManager *tRenderableManager,
+            EntityId entityId,
+            uint8_t layer,
+            void (*callback)(bool));
+
         // Image methods
         EMSCRIPTEN_KEEPALIVE void Image_createEmptyRenderThread(uint32_t width, uint32_t height, uint32_t channel, void (*onComplete)(TLinearImage *));
         EMSCRIPTEN_KEEPALIVE void Image_decodeRenderThread(uint8_t* data, size_t length, const char* name, bool alpha, void (*onComplete)(TLinearImage *));

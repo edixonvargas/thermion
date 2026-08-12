@@ -176,7 +176,11 @@ class FFIView extends View<Pointer<TView>> {
 
   @override
   Future setLayerVisibility(VisibilityLayers layer, bool visible) async {
-    View_setLayerEnabled(view, layer.value, visible);
+    // Runs on the render thread: mutating the view's visible-layer mask must
+    // never race the renderer.
+    await withBoolCallback((cb) {
+      View_setLayerEnabledRenderThread(view, layer.value, visible, cb);
+    });
   }
 
   Future setBlendMode(BlendMode blendMode) async {

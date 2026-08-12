@@ -2337,6 +2337,25 @@ extension type NativeLibrary(JSObject _) implements JSObject {
     int animationIndex,
     double timeSecs,
   );
+  external void _AnimationManager_setGltfAnimationTimeRenderThread(
+    Pointer<TAnimationManager> tAnimationManager,
+    Pointer<TSceneAsset> tSceneAsset,
+    int animationIndex,
+    double timeSecs,
+    Pointer<NativeFunction> callback,
+  );
+  external void _View_setLayerEnabledRenderThread(
+    Pointer<TView> tView,
+    int layer,
+    bool enabled,
+    Pointer<NativeFunction> callback,
+  );
+  external void _RenderableManager_setVisibilityLayerRenderThread(
+    Pointer<TRenderableManager> tRenderableManager,
+    EntityId entityId,
+    int layer,
+    Pointer<NativeFunction> callback,
+  );
 }
 
 void Thermion_resizeCanvas(
@@ -6386,6 +6405,44 @@ bool AnimationManager_setGltfAnimationTime(
   final result = _lib._AnimationManager_setGltfAnimationTime(
       tAnimationManager.cast(), tSceneAsset.cast(), animationIndex, timeSecs);
   return result == 1;
+}
+
+void AnimationManager_setGltfAnimationTimeRenderThread(
+  self.Pointer<TAnimationManager> tAnimationManager,
+  self.Pointer<TSceneAsset> tSceneAsset,
+  int animationIndex,
+  double timeSecs,
+  self.Pointer<self.NativeFunction<void Function(bool)>> callback,
+) {
+  final result = _lib._AnimationManager_setGltfAnimationTimeRenderThread(
+      tAnimationManager.cast(),
+      tSceneAsset.cast(),
+      animationIndex,
+      timeSecs,
+      callback.cast());
+  return result;
+}
+
+void View_setLayerEnabledRenderThread(
+  self.Pointer<TView> tView,
+  int layer,
+  bool enabled,
+  self.Pointer<self.NativeFunction<void Function(bool)>> callback,
+) {
+  final result = _lib._View_setLayerEnabledRenderThread(
+      tView.cast(), layer, enabled, callback.cast());
+  return result;
+}
+
+void RenderableManager_setVisibilityLayerRenderThread(
+  self.Pointer<TRenderableManager> tRenderableManager,
+  DartEntityId entityId,
+  int layer,
+  self.Pointer<self.NativeFunction<void Function(bool)>> callback,
+) {
+  final result = _lib._RenderableManager_setVisibilityLayerRenderThread(
+      tRenderableManager.cast(), entityId, layer, callback.cast());
+  return result;
 }
 
 extension TMaterialInstanceExt on Pointer<TMaterialInstance> {

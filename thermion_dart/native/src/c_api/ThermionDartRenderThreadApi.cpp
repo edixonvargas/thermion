@@ -11,6 +11,7 @@
 #include "c_api/TGizmo.h"
 #include "c_api/TGltfAssetLoader.h"
 #include "c_api/TGltfResourceLoader.h"
+#include "c_api/TRenderableManager.h"
 #include "c_api/TRenderer.h"
 #include "c_api/TRenderTicker.h"
 #include "c_api/TRenderTarget.h"
@@ -809,6 +810,52 @@ extern "C"
         {
           bool result = AnimationManager_setMorphTargetWeights(tAnimationManager, entityId, morphData, numWeights);
           PROXY(callback(result));
+        });
+    auto fut = _renderThread->add_task(lambda);
+  }
+
+  EMSCRIPTEN_KEEPALIVE void AnimationManager_setGltfAnimationTimeRenderThread(
+      TAnimationManager *tAnimationManager,
+      TSceneAsset *tSceneAsset,
+      int animationIndex,
+      float timeSecs,
+      void (*callback)(bool))
+  {
+    std::packaged_task<void()> lambda(
+        [=]() mutable
+        {
+          bool result = AnimationManager_setGltfAnimationTime(tAnimationManager, tSceneAsset, animationIndex, timeSecs);
+          PROXY(callback(result));
+        });
+    auto fut = _renderThread->add_task(lambda);
+  }
+
+  EMSCRIPTEN_KEEPALIVE void View_setLayerEnabledRenderThread(
+      TView *tView,
+      int layer,
+      bool enabled,
+      void (*callback)(bool))
+  {
+    std::packaged_task<void()> lambda(
+        [=]() mutable
+        {
+          View_setLayerEnabled(tView, layer, enabled);
+          PROXY(callback(true));
+        });
+    auto fut = _renderThread->add_task(lambda);
+  }
+
+  EMSCRIPTEN_KEEPALIVE void RenderableManager_setVisibilityLayerRenderThread(
+      TRenderableManager *tRenderableManager,
+      EntityId entityId,
+      uint8_t layer,
+      void (*callback)(bool))
+  {
+    std::packaged_task<void()> lambda(
+        [=]() mutable
+        {
+          RenderableManager_setVisibilityLayer(tRenderableManager, entityId, layer);
+          PROXY(callback(true));
         });
     auto fut = _renderThread->add_task(lambda);
   }
