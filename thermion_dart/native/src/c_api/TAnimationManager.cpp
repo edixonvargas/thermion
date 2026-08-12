@@ -380,6 +380,32 @@ extern "C"
 
     }
 
+    EMSCRIPTEN_KEEPALIVE bool AnimationManager_setGltfAnimationTime(
+        TAnimationManager *tAnimationManager,
+        TSceneAsset *tSceneAsset,
+        int animationIndex,
+        float timeSecs)
+    {
+        auto *animationManager = reinterpret_cast<AnimationManager *>(tAnimationManager);
+        auto sceneAsset = reinterpret_cast<SceneAsset *>(tSceneAsset);
+        if (sceneAsset->getType() != SceneAsset::SceneAssetType::Gltf) {
+            return false;
+        }
+
+        GltfSceneAssetInstance *instance;
+
+        if (sceneAsset->isInstance())
+        {
+            instance = reinterpret_cast<GltfSceneAssetInstance *>(sceneAsset);
+        } else {
+            instance = reinterpret_cast<GltfSceneAssetInstance *>(sceneAsset->getInstanceAt(0));
+        }
+
+        animationManager->setGltfAnimationTime(instance, animationIndex, timeSecs);
+
+        return true;
+    }
+
     EMSCRIPTEN_KEEPALIVE float AnimationManager_getGltfAnimationDuration(
         TAnimationManager *tAnimationManager,
         TSceneAsset *tSceneAsset,

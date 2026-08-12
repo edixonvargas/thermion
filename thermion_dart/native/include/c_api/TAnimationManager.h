@@ -135,6 +135,13 @@ extern "C"
 		int frame
 	);
 
+	EMSCRIPTEN_KEEPALIVE bool AnimationManager_setGltfAnimationTime(
+		TAnimationManager *tAnimationManager,
+		TSceneAsset *tSceneAsset,
+		int animationIndex,
+		float timeSecs
+	);
+
 
 
 #ifdef __cplusplus

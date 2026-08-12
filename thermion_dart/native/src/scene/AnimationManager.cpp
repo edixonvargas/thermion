@@ -372,6 +372,14 @@ namespace thermion
         return;
     }
 
+    void AnimationManager::setGltfAnimationTime(GltfSceneAssetInstance *instance, int animationIndex, float timeSecs)
+    {
+        std::lock_guard lock(_mutex);
+        instance->getInstance()->getAnimator()->applyAnimation(animationIndex, timeSecs);
+        instance->getInstance()->getAnimator()->updateBoneMatrices();
+        return;
+    }
+
     float AnimationManager::getGltfAnimationDuration(GltfSceneAssetInstance *instance, int animationIndex)
     {
         return instance->getInstance()->getAnimator()->getAnimationDuration(animationIndex);

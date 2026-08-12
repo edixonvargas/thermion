@@ -2331,6 +2331,12 @@ extension type NativeLibrary(JSObject _) implements JSObject {
     int animationIndex,
     int frame,
   );
+  external int _AnimationManager_setGltfAnimationTime(
+    Pointer<TAnimationManager> tAnimationManager,
+    Pointer<TSceneAsset> tSceneAsset,
+    int animationIndex,
+    double timeSecs,
+  );
 }
 
 void Thermion_resizeCanvas(
@@ -6368,6 +6374,17 @@ bool AnimationManager_setGltfAnimationFrame(
 ) {
   final result = _lib._AnimationManager_setGltfAnimationFrame(
       tAnimationManager.cast(), tSceneAsset.cast(), animationIndex, frame);
+  return result == 1;
+}
+
+bool AnimationManager_setGltfAnimationTime(
+  self.Pointer<TAnimationManager> tAnimationManager,
+  self.Pointer<TSceneAsset> tSceneAsset,
+  int animationIndex,
+  double timeSecs,
+) {
+  final result = _lib._AnimationManager_setGltfAnimationTime(
+      tAnimationManager.cast(), tSceneAsset.cast(), animationIndex, timeSecs);
   return result == 1;
 }
 

@@ -906,6 +906,15 @@ class FFIAsset extends ThermionAsset {
   ///
   ///
   @override
+  Future setGltfAnimationTime(int index, double timeSecs) async {
+    AnimationManager_setGltfAnimationTime(
+        animationManager, asset, index, timeSecs);
+  }
+
+  ///
+  ///
+  ///
+  @override
   Future addAnimationComponent() async {
     AnimationManager_addGltfAnimationComponent(animationManager, this.asset);
   }

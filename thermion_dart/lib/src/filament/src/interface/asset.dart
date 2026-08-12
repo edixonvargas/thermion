@@ -229,6 +229,17 @@ abstract class ThermionAsset {
   }
 
   ///
+  /// Poses this asset at an absolute [timeSecs] (seconds) into the glTF
+  /// animation at [index], updating bone matrices immediately. Unlike
+  /// [playGltfAnimation] (which advances on the render wall clock at the
+  /// authored rate), the caller owns the clock, so the clip can be driven at
+  /// any speed or scrubbed to an arbitrary phase.
+  ///
+  Future setGltfAnimationTime(int index, double timeSecs) {
+    throw UnimplementedError();
+  }
+
+  ///
   ///
   ///
   Future stopGltfAnimation(int animationIndex) {

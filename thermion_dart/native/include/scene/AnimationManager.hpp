@@ -148,6 +148,15 @@ namespace thermion
         /// @param animationFrame
         void setGltfAnimationFrame(GltfSceneAssetInstance *instance, int animationIndex, int animationFrame);
 
+        /// @brief Poses the instance at an absolute time (seconds) into the
+        /// given glTF animation, updating bone matrices immediately. Unlike
+        /// playGltfAnimation (wall-clock driven), the caller owns the clock,
+        /// so playback can run at any rate (or scrub backwards).
+        /// @param instance
+        /// @param animationIndex
+        /// @param timeSecs
+        void setGltfAnimationTime(GltfSceneAssetInstance *instance, int animationIndex, float timeSecs);
+
         /// @brief
         /// @param instance
         /// @return
