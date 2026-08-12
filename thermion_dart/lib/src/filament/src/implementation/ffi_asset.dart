@@ -253,7 +253,7 @@ class FFIAsset extends ThermionAsset {
     }
 
     var ptr = RenderableManager_getMaterialInstanceAt(
-        Engine_getRenderableManager(app.engine), entity, 0);
+        Engine_getRenderableManager(app.engine), entity, index);
     if (ptr == nullptr) {
       throw Exception("Failed to get material instance for asset");
     }
